@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Peaks — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #2b3a67 0%, #141b33 55%, #0b0f1f 100%);
+    color: #f4f1e6; min-height: 100vh; overflow-x: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 12px 20px 8px; max-width: 1320px; margin: 0 auto;
+  }
+  .logo { font-size: 30px; font-weight: 900; letter-spacing: .5px; }
+  .logo .a { color: #ffd166; } .logo .b { color: #6ee7c8; }
+  .tag { font-size: 13px; color: #b9c2e0; margin-top: 2px; }
+  .hud { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 999px; padding: 7px 16px; font-size: 15px; font-weight: 700;
+    min-width: 104px; text-align: center;
+  }
+  .pill small { display: block; font-size: 10px; letter-spacing: 2px; color: #9fb0d8; font-weight: 700; }
+  .pill.warn { background: rgba(239,71,111,.25); border-color: #ef476f; }
+  #remainPill { background: linear-gradient(135deg,#ffd166,#ff9f45); color: #40260a; border: none; }
+  #remainPill small { color: #7a4a12; }
+  main { max-width: 1320px; margin: 0 auto; padding: 6px 20px 16px; }
+  .sceneBar { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; flex-wrap: wrap; }
+  #sceneName { font-size: 21px; font-weight: 900; }
+  #sceneSub { color: #b9c2e0; font-size: 14px; }
+  .dots { display: flex; gap: 6px; margin-left: auto; }
+  .dot { width: 17px; height: 17px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45);
+         display: grid; place-items: center; font-size: 11px; color: transparent; }
+  .dot.on { background: #6ee7c8; border-color: #6ee7c8; color: #07332a; font-weight: 900; }
+  .boards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .board { position: relative; border-radius: 16px; overflow: hidden;
+           box-shadow: 0 14px 40px rgba(0,0,0,.5), inset 0 0 0 3px rgba(255,255,255,.14); background: #222; }
+  .board canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+  .board .cap {
+    position: absolute; top: 10px; left: 10px; z-index: 3; pointer-events: none;
+    background: rgba(10,14,28,.72); padding: 4px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 900; letter-spacing: 2px;
+  }
+  .board.right .cap { background: rgba(255,159,69,.9); color: #40260a; }
+  .controls { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  button {
+    font: inherit; font-weight: 800; cursor: pointer; border: none; border-radius: 12px;
+    padding: 11px 20px; background: rgba(255,255,255,.1); color: #f4f1e6;
+    border: 1px solid rgba(255,255,255,.22); transition: transform .08s, background .15s;
+  }
+  button:hover { background: rgba(255,255,255,.2); transform: translateY(-1px); }
+  button.primary { background: linear-gradient(135deg,#ffd166,#ff9f45); color: #40260a; border: none; }
+  button.on { background: #6ee7c8; color: #07332a; border-color: #6ee7c8; }
+  #msg { font-size: 15px; color: #ffd166; font-weight: 700; min-height: 20px; }
+  .keys { margin-left: auto; color: #8fa0c8; font-size: 13px; }
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+    background: rgba(7,10,22,.78); backdrop-filter: blur(4px); padding: 18px;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    width: min(880px, 96vw); max-height: 94vh; overflow: auto; border-radius: 22px;
+    background: linear-gradient(160deg, #232f57, #161f3d); border: 1px solid rgba(255,255,255,.2);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6); padding: 28px 32px; text-align: center;
+  }
+  .card h1 { font-size: 46px; font-weight: 900; }
+  .card h1 .a { color: #ffd166; } .card h1 .b { color: #6ee7c8; }
+  .card p.sub { color: #c3cdea; margin: 8px auto 18px; max-width: 620px; line-height: 1.5; }
+  .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  .lvl { padding: 13px 8px; border-radius: 14px; text-align: left; line-height: 1.25; }
+  .lvl b { display: block; font-size: 15px; }
+  .lvl span { font-size: 12px; color: #b9c2e0; font-weight: 600; }
+  .lvl .stars { color: #ffd166; font-size: 14px; letter-spacing: 2px; }
+  .lvl.locked { opacity: .38; cursor: not-allowed; }
+  .diffRow { display: flex; gap: 10px; justify-content: center; margin: 10px 0 4px; }
+  .shareCard {
+    margin: 16px auto; width: min(460px, 90%); border-radius: 18px; padding: 22px;
+    background: linear-gradient(150deg,#ffd166,#ff9f45 55%,#ef476f); color: #33190a;
+    box-shadow: 0 16px 40px rgba(0,0,0,.45);
+  }
+  .shareCard .big { font-size: 34px; font-weight: 900; }
+  .shareCard .row { display: flex; justify-content: space-around; margin-top: 12px; font-weight: 800; }
+  .shareCard .row small { display: block; font-size: 10px; letter-spacing: 2px; opacity: .75; }
+  #lens {
+    position: fixed; z-index: 15; width: 190px; height: 190px; border-radius: 50%;
+    border: 4px solid #ffd166; box-shadow: 0 12px 34px rgba(0,0,0,.55);
+    pointer-events: none; display: none; background: #111;
+  }
+  .floatTxt {
+    position: fixed; z-index: 16; font-weight: 900; pointer-events: none;
+    text-shadow: 0 2px 8px rgba(0,0,0,.6); animation: rise 1s ease-out forwards;
+  }
+  @keyframes rise { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-46px); } }
+  @media (max-width: 760px) { .boards { grid-template-columns: 1fr; } .levels { grid-template-columns: repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo"><span class="a">TWIN</span> <span class="b">PEAKS</span></div>
+    <div class="tag">Spot the difference · 12 hand-drawn scenes · 6 sneaky changes each</div>
+  </div>
+  <div class="hud">
+    <div class="pill" id="remainPill"><small>STILL HIDING</small><span id="remain">6</span></div>
+    <div class="pill"><small>FOUND</small><span id="found">0 / 6</span></div>
+    <div class="pill" id="timePill"><small>TIME</small><span id="time">3:00</span></div>
+    <div class="pill"><small>SCORE</small><span id="score">0</span></div>
+    <div class="pill"><small>COMBO</small><span id="combo">×1</span></div>
+  </div>
+</header>
+<main>
+  <div class="sceneBar">
+    <div><span id="sceneName">Harbor Dawn</span> <span id="sceneSub"></span></div>
+    <div class="dots" id="dots"></div>
+  </div>
+  <div class="boards">
+    <div class="board left"><div class="cap">ORIGINAL</div><canvas id="cvL" width="1000" height="700"></canvas></div>
+    <div class="board right"><div class="cap">SPOT IT!</div><canvas id="cvR" width="1000" height="700"></canvas></div>
+  </div>
+  <div class="controls">
+    <button id="hintBtn" class="primary">💡 Hint (−150 pts, −10s)</button>
+    <button id="zoomBtn">🔍 Magnifier (Z)</button>
+    <button id="restartBtn">↻ Restart (R)</button>
+    <button id="menuBtn">☰ Scenes</button>
+    <button id="soundBtn">🔊 Sound (M)</button>
+    <span id="msg"></span>
+    <span class="keys">Click either picture · H hint · Z magnifier · R restart · M mute</span>
+  </div>
+</main>
+<canvas id="lens" width="380" height="380"></canvas>
+
+<div class="overlay" id="menuOv">
+  <div class="card">
+    <h1><span class="a">TWIN</span> <span class="b">PEAKS</span></h1>
+    <p class="sub">Two pictures that look identical — except <b>six details</b> quietly changed.
+      Click a difference on either side to ring it. Chain finds for combo points,
+      wrong clicks cost time, and hints are never free.</p>
+    <div class="diffRow" id="diffRow">
+      <button data-diff="easy">🌱 Easy · 4:00</button>
+      <button data-diff="normal" class="on">🔥 Normal · 3:00</button>
+      <button data-diff="hard">💀 Hard · 2:00</button>
+    </div>
+    <div class="levels" id="levels"></div>
+    <p class="sub" id="menuFoot"></p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOv">
+  <div class="card">
+    <h1 id="endTitle">Scene Clear!</h1>
+    <div class="shareCard" id="shareCard"></div>
+    <div class="diffRow">
+      <button id="nextBtn" class="primary">Next scene →</button>
+      <button id="againBtn">↻ Play again</button>
+      <button id="copyBtn">📋 Copy result</button>
+      <button id="endMenuBtn">☰ Scenes</button>
+    </div>
+    <p class="sub" id="endMsg"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ tiny helpers ============ */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function circ(c,x,y,r,col){ c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
+function ell(c,x,y,rx,ry,col){ c.fillStyle=col; c.beginPath(); c.ellipse(x,y,rx,ry,0,0,7); c.fill(); }
+function tri(c,x1,y1,x2,y2,x3,y3,col){ c.fillStyle=col; c.beginPath();
+  c.moveTo(x1,y1); c.lineTo(x2,y2); c.lineTo(x3,y3); c.closePath(); c.fill(); }
+function shadow(c,x,y,s){ ell(c,x,y,s*.62,s*.13,"rgba(20,20,40,.18)"); }
+
+/* ============ element painters (x,y = base centre, s = size) ============ */
+const PAINT = {
+  sun(c,x,y,s,col){ for(let i=0;i<12;i++){ const a=i*Math.PI/6;
+      c.strokeStyle=col; c.lineWidth=s*.09; c.lineCap="round"; c.beginPath();
+      c.moveTo(x+Math.cos(a)*s*.62,y+Math.sin(a)*s*.62);
+      c.lineTo(x+Math.cos(a)*s*.92,y+Math.sin(a)*s*.92); c.stroke(); }
+    circ(c,x,y,s*.55,col); circ(c,x-s*.16,y-s*.08,s*.07,"#7a4a12"); circ(c,x+s*.16,y-s*.08,s*.07,"#7a4a12");
+    c.strokeStyle="#7a4a12"; c.lineWidth=s*.06; c.beginPath(); c.arc(x,y+s*.05,s*.24,.25,Math.PI-.25); c.stroke(); },
+  moon(c,x,y,s,col){ circ(c,x,y,s*.55,col); circ(c,x+s*.34,y-s*.18,s*.46,"rgba(0,0,0,0)");
+    c.save(); c.globalCompositeOperation="destination-out";
+    circ(c,x+s*.36,y-s*.2,s*.45,"#000"); c.restore();
+    circ(c,x-s*.18,y+s*.12,s*.09,"rgba(0,0,0,.12)"); },
+  cloud(c,x,y,s,col){ ell(c,x,y,s*.72,s*.34,col); ell(c,x-s*.42,y+s*.1,s*.44,s*.26,col);
+    ell(c,x+s*.44,y+s*.1,s*.48,s*.28,col); ell(c,x,y-s*.22,s*.46,s*.32,col); },
+  star(c,x,y,s,col){ c.fillStyle=col; c.beginPath();
+    for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, r=i%2? s*.42:s;
+      const px=x+Math.cos(a)*r, py=y+Math.sin(a)*r; i?c.lineTo(px,py):c.moveTo(px,py); }
+    c.closePath(); c.fill(); },
+  bird(c,x,y,s,col){ c.strokeStyle=col; c.lineWidth=s*.13; c.lineCap="round";
+    c.beginPath(); c.arc(x-s*.42,y,s*.44,Math.PI*1.12,Math.PI*1.92); c.stroke();
+    c.beginPath(); c.arc(x+s*.42,y,s*.44,Math.PI*1.08,Math.PI*1.88); c.stroke(); },
+  mountain(c,x,y,s,col){ tri(c,x-s,y,x,y-s*1.5,x+s,y,col);
+    tri(c,x-s*.3,y-s*1.05,x,y-s*1.5,x+s*.3,y-s*1.05,"#ffffff");
+    tri(c,x,y-s*1.5,x+s,y,x+s*.18,y,"rgba(0,0,0,.14)"); },
+  pine(c,x,y,s,col){ shadow(c,x,y,s*.7); c.fillStyle="#6b4423"; c.fillRect(x-s*.09,y-s*.42,s*.18,s*.42);
+    tri(c,x-s*.55,y-s*.3,x,y-s*1.25,x+s*.55,y-s*.3,col);
+    tri(c,x-s*.44,y-s*.78,x,y-s*1.6,x+s*.44,y-s*.78,col);
+    tri(c,x-s*.32,y-s*1.2,x,y-s*1.95,x+s*.32,y-s*1.2,col); },
+  tree(c,x,y,s,col){ shadow(c,x,y,s*.8); c.fillStyle="#7a4a2b";
+    c.beginPath(); c.moveTo(x-s*.11,y); c.lineTo(x-s*.05,y-s*.85); c.lineTo(x+s*.07,y-s*.85);
+    c.lineTo(x+s*.13,y); c.closePath(); c.fill();
+    circ(c,x,y-s*1.25,s*.62,col); circ(c,x-s*.5,y-s*.95,s*.42,col); circ(c,x+s*.5,y-s*.95,s*.44,col);
+    circ(c,x-s*.22,y-s*1.42,s*.1,"rgba(255,255,255,.35)"); },
+  house(c,x,y,s,col,o){ shadow(c,x,y,s); const w=s*1.5,h=s*1.05;
+    c.fillStyle=col; c.fillRect(x-w/2,y-h,w,h);
+    tri(c,x-w*.62,y-h,x,y-h-s*.72,x+w*.62,y-h,(o&&o.roof)||"#8a3b2e");
+    c.fillStyle="#5b3a24"; c.fillRect(x-s*.17,y-s*.62,s*.34,s*.62);
+    circ(c,x+s*.09,y-s*.32,s*.035,"#ffd166");
+    c.fillStyle=(o&&o.win)||"#ffe9a8";
+    c.fillRect(x-w*.38,y-h*.82,s*.3,s*.3); c.fillRect(x+w*.14,y-h*.82,s*.3,s*.3);
+    c.strokeStyle="rgba(0,0,0,.25)"; c.lineWidth=3;
+    c.strokeRect(x-w*.38,y-h*.82,s*.3,s*.3); c.strokeRect(x+w*.14,y-h*.82,s*.3,s*.3); },
+  lighthouse(c,x,y,s,col){ shadow(c,x,y,s*.7);
+    for(let i=0;i<4;i++){ c.fillStyle=i%2? "#ffffff":col;
+      const w0=s*(.52-i*.055), w1=s*(.52-(i+1)*.055), y0=y-i*s*.52, y1=y-(i+1)*s*.52;
+      c.beginPath(); c.moveTo(x-w0/2,y0); c.lineTo(x+w0/2,y0); c.lineTo(x+w1/2,y1); c.lineTo(x-w1/2,y1);
+      c.closePath(); c.fill(); }
+    c.fillStyle="#333a4d"; c.fillRect(x-s*.24,y-s*2.42,s*.48,s*.36);
+    circ(c,x,y-s*2.24,s*.13,"#ffe066");
+    tri(c,x-s*.34,y-s*2.42,x,y-s*2.85,x+s*.34,y-s*2.42,"#c0392b");
+    c.fillStyle="rgba(255,224,102,.28)"; tri(c,x,y-s*2.24,x+s*2.1,y-s*2.7,x+s*2.1,y-s*1.8,"rgba(255,224,102,.28)"); },
+  boat(c,x,y,s,col,o){ shadow(c,x,y+s*.12,s);
+    c.fillStyle=col; c.beginPath(); c.moveTo(x-s*.95,y-s*.28); c.lineTo(x+s*.95,y-s*.28);
+    c.lineTo(x+s*.62,y+s*.22); c.lineTo(x-s*.62,y+s*.22); c.closePath(); c.fill();
+    c.strokeStyle="#5b3a24"; c.lineWidth=s*.07; c.beginPath();
+    c.moveTo(x,y-s*.28); c.lineTo(x,y-s*1.7); c.stroke();
+    tri(c,x+s*.06,y-s*1.66,x+s*.06,y-s*.42,x+s*.78,y-s*.42,(o&&o.sail)||"#ffffff");
+    tri(c,x-s*.06,y-s*1.5,x-s*.06,y-s*.42,x-s*.6,y-s*.42,(o&&o.sail2)||"#ffd166");
+    tri(c,x,y-s*1.7,x+s*.42,y-s*1.58,x,y-s*1.46,"#ef476f"); },
+  balloon(c,x,y,s,col,o){ ell(c,x,y-s*.7,s*.62,s*.74,col);
+    c.save(); c.beginPath(); c.ellipse(x,y-s*.7,s*.62,s*.74,0,0,7); c.clip();
+    c.fillStyle=(o&&o.stripe)||"rgba(255,255,255,.55)";
+    c.fillRect(x-s*.16,y-s*1.5,s*.32,s*1.6);
+    c.fillRect(x-s*.62,y-s*1.5,s*.2,s*1.6); c.fillRect(x+s*.42,y-s*1.5,s*.2,s*1.6); c.restore();
+    c.strokeStyle="rgba(60,40,20,.8)"; c.lineWidth=3;
+    c.beginPath(); c.moveTo(x-s*.34,y-s*.12); c.lineTo(x-s*.2,y+s*.34);
+    c.moveTo(x+s*.34,y-s*.12); c.lineTo(x+s*.2,y+s*.34); c.stroke();
+    c.fillStyle="#8a5a33"; c.fillRect(x-s*.24,y+s*.32,s*.48,s*.36); },
+  flower(c,x,y,s,col){ c.strokeStyle="#2e8b57"; c.lineWidth=s*.09; c.lineCap="round";
+    c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+s*.12,y-s*.5,x,y-s*.95); c.stroke();
+    ell(c,x+s*.22,y-s*.45,s*.24,s*.11,"#3cb371");
+    for(let i=0;i<6;i++){ const a=i*Math.PI/3;
+      ell(c,x+Math.cos(a)*s*.3,y-s*1.05+Math.sin(a)*s*.3,s*.24,s*.24,col); }
+    circ(c,x,y-s*1.05,s*.2,"#ffd166"); },
+  fence(c,x,y,s,col){ c.fillStyle=col;
+    for(let i=-2;i<=2;i++){ const px=x+i*s*.42;
+      c.beginPath(); c.moveTo(px-s*.13,y); c.lineTo(px-s*.13,y-s*.78); c.lineTo(px,y-s*.95);
+      c.lineTo(px+s*.13,y-s*.78); c.lineTo(px+s*.13,y); c.closePath(); c.fill(); }
+    c.fillRect(x-s*1.05,y-s*.62,s*2.1,s*.13); c.fillRect(x-s*1.05,y-s*.3,s*2.1,s*.13); },
+  lamp(c,x,y,s,col){ shadow(c,x,y,s*.4); c.fillStyle="#2f3548"; c.fillRect(x-s*.05,y-s*1.7,s*.1,s*1.7);
+    circ(c,x,y-s*1.86,s*.3,"rgba(255,224,102,.35)"); circ(c,x,y-s*1.86,s*.17,col);
+    tri(c,x-s*.3,y-s*2.02,x,y-s*2.3,x+s*.3,y-s*2.02,"#2f3548"); },
+  cat(c,x,y,s,col){ shadow(c,x,y,s*.7); ell(c,x,y-s*.34,s*.55,s*.36,col);
+    circ(c,x+s*.5,y-s*.72,s*.3,col);
+    tri(c,x+s*.3,y-s*.92,x+s*.36,y-s*1.22,x+s*.52,y-s*.98,col);
+    tri(c,x+s*.56,y-s*.98,x+s*.72,y-s*1.2,x+s*.74,y-s*.9,col);
+    c.strokeStyle=col; c.lineWidth=s*.13; c.lineCap="round"; c.beginPath();
+    c.moveTo(x-s*.5,y-s*.4); c.quadraticCurveTo(x-s*.95,y-s*.7,x-s*.8,y-s*1.15); c.stroke();
+    circ(c,x+s*.58,y-s*.76,s*.045,"#1c1c28"); },
+  fish(c,x,y,s,col){ ell(c,x,y,s*.62,s*.34,col);
+    tri(c,x-s*.5,y,x-s*1.0,y-s*.42,x-s*1.0,y+s*.42,col);
+    circ(c,x+s*.34,y-s*.1,s*.07,"#10222e");
+    c.strokeStyle="rgba(255,255,255,.5)"; c.lineWidth=s*.06; c.beginPath();
+    c.arc(x+s*.05,y,s*.3,-1.1,1.1); c.stroke();
+    tri(c,x-s*.05,y-s*.3,x+s*.22,y-s*.58,x+s*.3,y-s*.26,"rgba(0,0,0,.18)"); },
+  snowman(c,x,y,s,col){ shadow(c,x,y,s*.8); circ(c,x,y-s*.42,s*.52,"#ffffff");
+    circ(c,x,y-s*1.18,s*.38,"#ffffff"); circ(c,x,y-s*1.78,s*.27,"#ffffff");
+    tri(c,x+s*.1,y-s*1.8,x+s*.52,y-s*1.72,x+s*.1,y-s*1.66,"#ff8c42");
+    circ(c,x-s*.09,y-s*1.88,s*.04,"#222"); circ(c,x+s*.12,y-s*1.9,s*.04,"#222");
+    c.fillStyle=col; c.fillRect(x-s*.3,y-s*1.52,s*.6,s*.16);
+    c.strokeStyle="#6b4423"; c.lineWidth=s*.07; c.lineCap="round";
+    c.beginPath(); c.moveTo(x-s*.34,y-s*1.25); c.lineTo(x-s*.85,y-s*1.6); c.stroke();
+    c.beginPath(); c.moveTo(x+s*.34,y-s*1.25); c.lineTo(x+s*.85,y-s*1.05); c.stroke(); },
+  tent(c,x,y,s,col){ shadow(c,x,y,s); tri(c,x-s,y,x,y-s*1.25,x+s,y,col);
+    tri(c,x-s*.34,y,x,y-s*.82,x+s*.34,y,"#3a2c20");
+    tri(c,x,y-s*1.25,x+s,y,x+s*.3,y,"rgba(0,0,0,.15)");
+    tri(c,x,y-s*1.25,x+s*.44,y-s*1.1,x,y-s*.98,"#ef476f"); },
+  windmill(c,x,y,s,col){ shadow(c,x,y,s*.6);
+    c.fillStyle="#e8dcc4"; c.beginPath(); c.moveTo(x-s*.42,y); c.lineTo(x-s*.24,y-s*1.7);
+    c.lineTo(x+s*.24,y-s*1.7); c.lineTo(x+s*.42,y); c.closePath(); c.fill();
+    tri(c,x-s*.34,y-s*1.7,x,y-s*2.12,x+s*.34,y-s*1.7,"#8a3b2e");
+    c.fillStyle="#5b3a24"; c.fillRect(x-s*.13,y-s*.52,s*.26,s*.52);
+    for(let i=0;i<4;i++){ const a=i*Math.PI/2+.5, bx=x+Math.cos(a)*s*.85, by=y-s*1.95+Math.sin(a)*s*.85;
+      c.strokeStyle="#7a5a38"; c.lineWidth=s*.07; c.beginPath();
+      c.moveTo(x,y-s*1.95); c.lineTo(bx,by); c.stroke();
+      ell(c,bx,by,s*.3,s*.13,col); }
+    circ(c,x,y-s*1.95,s*.11,"#5b3a24"); },
+  mushroom(c,x,y,s,col){ shadow(c,x,y,s*.6); c.fillStyle="#f3e5cf";
+    c.fillRect(x-s*.18,y-s*.62,s*.36,s*.62);
+    c.fillStyle=col; c.beginPath(); c.arc(x,y-s*.58,s*.62,Math.PI,0); c.closePath(); c.fill();
+    circ(c,x-s*.3,y-s*.86,s*.11,"#ffffff"); circ(c,x+s*.18,y-s*1.02,s*.09,"#ffffff");
+    circ(c,x+s*.38,y-s*.74,s*.07,"#ffffff"); },
+  butterfly(c,x,y,s,col){ ell(c,x-s*.34,y-s*.22,s*.36,s*.26,col); ell(c,x+s*.34,y-s*.22,s*.36,s*.26,col);
+    ell(c,x-s*.28,y+s*.2,s*.28,s*.2,col); ell(c,x+s*.28,y+s*.2,s*.28,s*.2,col);
+    ell(c,x,y,s*.09,s*.42,"#33304a");
+    c.strokeStyle="#33304a"; c.lineWidth=3; c.beginPath();
+    c.moveTo(x,y-s*.38); c.quadraticCurveTo(x-s*.3,y-s*.7,x-s*.44,y-s*.66);
+    c.moveTo(x,y-s*.38); c.quadraticCurveTo(x+s*.3,y-s*.7,x+s*.44,y-s*.66); c.stroke(); },
+  kite(c,x,y,s,col){ tri(c,x,y-s,x+s*.55,y-s*.25,x,y+s*.5,col);
+    tri(c,x,y-s,x-s*.55,y-s*.25,x,y+s*.5,"rgba(255,255,255,.45)");
+    c.strokeStyle="rgba(40,40,60,.7)"; c.lineWidth=2.5; c.beginPath();
+    c.moveTo(x,y+s*.5); c.quadraticCurveTo(x-s*.5,y+s*1.3,x-s*.15,y+s*2.1); c.stroke();
+    for(let i=0;i<3;i++) tri(c,x-s*.32+i*s*.1,y+s*(.95+i*.42),x-s*.05+i*s*.1,y+s*(1.05+i*.42),
+      x-s*.3+i*s*.1,y+s*(1.18+i*.42),"#ef476f"); },
+  building(c,x,y,s,col,o){ shadow(c,x,y,s*.8); const w=s*1.15,h=s*2.3;
+    c.fillStyle=col; c.fillRect(x-w/2,y-h,w,h);
+    c.fillStyle="rgba(0,0,0,.18)"; c.fillRect(x+w*.18,y-h,w*.32,h);
+    for(let rI=0;rI<4;rI++) for(let cI=0;cI<3;cI++){
+      c.fillStyle=((rI*3+cI+(o&&o.seed||0))%3===0)? "#ffe9a8":"#bcd6f5";
+      c.fillRect(x-w*.38+cI*w*.3, y-h+s*.28+rI*s*.5, s*.2, s*.3); }
+    c.fillStyle="#5b3a24"; c.fillRect(x-s*.14,y-s*.55,s*.28,s*.55); },
+  traincar(c,x,y,s,col,o){ shadow(c,x,y,s*1.1);
+    c.fillStyle=col; rr(c,x-s*1.15,y-s*1.25,s*2.3,s*.95,s*.14); c.fill();
+    c.fillStyle="rgba(0,0,0,.22)"; c.fillRect(x-s*1.15,y-s*.52,s*2.3,s*.2);
+    for(let i=0;i<4;i++){ c.fillStyle="#ffe9a8";
+      rr(c,x-s*.95+i*s*.52,y-s*1.08,s*.36,s*.42,s*.06); c.fill(); }
+    circ(c,x-s*.72,y-s*.12,s*.2,"#2b2f3d"); circ(c,x+s*.72,y-s*.12,s*.2,"#2b2f3d");
+    circ(c,x-s*.72,y-s*.12,s*.08,"#cfd6e4"); circ(c,x+s*.72,y-s*.12,s*.08,"#cfd6e4");
+    if(o&&o.loco){ c.fillStyle="#2b2f3d"; c.fillRect(x+s*.72,y-s*1.72,s*.34,s*.5);
+      ell(c,x+s*.9,y-s*1.95,s*.34,s*.24,"rgba(255,255,255,.85)");
+      ell(c,x+s*1.25,y-s*2.2,s*.44,s*.3,"rgba(255,255,255,.65)"); } },
+  cactus(c,x,y,s,col){ shadow(c,x,y,s*.6); c.fillStyle=col;
+    rr(c,x-s*.17,y-s*1.5,s*.34,s*1.5,s*.17); c.fill();
+    rr(c,x-s*.62,y-s*1.05,s*.26,s*.62,s*.13); c.fill();
+    c.fillRect(x-s*.62,y-s*.62,s*.48,s*.24);
+    rr(c,x+s*.38,y-s*1.25,s*.26,s*.7,s*.13); c.fill();
+    c.fillRect(x+s*.14,y-s*.78,s*.5,s*.24);
+    circ(c,x,y-s*1.58,s*.13,"#ef476f"); },
+  wave(c,x,y,s,col){ c.strokeStyle=col; c.lineWidth=s*.13; c.lineCap="round";
+    c.beginPath(); c.arc(x-s*.45,y,s*.45,Math.PI*1.05,Math.PI*1.95); c.stroke();
+    c.beginPath(); c.arc(x+s*.45,y,s*.45,Math.PI*1.05,Math.PI*1.95); c.stroke(); },
+  pumpkin(c,x,y,s,col){ shadow(c,x,y,s*.7); ell(c,x,y-s*.42,s*.62,s*.48,col);
+    ell(c,x,y-s*.42,s*.36,s*.48,"rgba(0,0,0,.12)"); ell(c,x,y-s*.42,s*.14,s*.48,"rgba(0,0,0,.12)");
+    c.fillStyle="#2e8b57"; c.fillRect(x-s*.06,y-s*1.02,s*.12,s*.22); },
+  umbrella(c,x,y,s,col){ c.fillStyle=col; c.beginPath(); c.arc(x,y-s*.55,s*.85,Math.PI,0);
+    c.closePath(); c.fill();
+    c.fillStyle="rgba(255,255,255,.4)"; c.beginPath();
+    c.moveTo(x,y-s*1.4); c.lineTo(x+s*.42,y-s*.55); c.lineTo(x,y-s*.55); c.closePath(); c.fill();
+    c.strokeStyle="#33304a"; c.lineWidth=s*.07; c.beginPath();
+    c.moveTo(x,y-s*1.4); c.lineTo(x,y+s*.35); c.arc(x+s*.16,y+s*.35,s*.16,Math.PI,0,true); c.stroke(); },
+};
+/* ============ scenes: els = [type,x,y,size,color,opts]; diffs mutate els on right ============ */
+const SCENES = [
+{ name:"Harbor Dawn", sub:"Scene 1 · the lighthouse wakes first",
+  sky:["#2e4a7d","#f7b267"], far:"hills", farCol:"#5b6fa6", ground:"#2a6f97", groundY:470,
+  els:[
+    ["sun",150,150,62,"#ffd166"], ["cloud",360,110,58,"#ffe3c2"], ["cloud",720,90,48,"#ffd9b0"],
+    ["bird",520,150,26,"#24304d"], ["bird",600,190,20,"#24304d"], ["bird",455,205,17,"#24304d"],
+    ["lighthouse",855,480,105,"#e63946"], ["house",110,478,58,"#f4e3c1",{roof:"#b5533c"}],
+    ["house",250,485,46,"#e8d8b8",{roof:"#7a4a8c"}],
+    ["boat",330,585,86,"#b5533c",{sail:"#ffffff",sail2:"#ffd166"}],
+    ["boat",640,625,64,"#2a9d8f",{sail:"#ffe9a8",sail2:"#ef476f"}],
+    ["wave",150,620,42,"#bfe6f5"], ["wave",480,660,38,"#bfe6f5"], ["wave",800,600,40,"#bfe6f5"],
+    ["lamp",60,500,44,"#ffe066"], ["cat",470,492,34,"#33304a"], ["flower",180,520,26,"#ef476f"],
+  ],
+  diffs:[
+    {i:0,kind:"color",val:"#ff8c42",x:150,y:150,r:78,label:"the sun turned orange"},
+    {i:3,kind:"hide",x:520,y:150,r:56,label:"a gull vanished"},
+    {i:6,kind:"color",val:"#2a9d8f",x:855,y:350,r:80,label:"lighthouse stripes changed colour"},
+    {i:9,kind:"opts",val:{sail:"#ffffff",sail2:"#6ee7c8"},x:290,y:500,r:74,label:"the small sail changed colour"},
+    {add:["star",905,120,30,"#ffe066"],x:905,y:120,r:58,label:"a star appeared"},
+    {i:15,kind:"color",val:"#e8e3d8",x:470,y:465,r:60,label:"the cat turned white"},
+  ]},
+{ name:"Pine Cabin", sub:"Scene 2 · first snow, last light",
+  sky:["#1d2b53","#7e57a8"], far:"mountain", farCol:"#46538a", ground:"#e9eef7", groundY:500,
+  els:[
+    ["moon",845,120,54,"#f7ead1"], ["star",140,90,17,"#ffe9a8"], ["star",300,150,13,"#ffffff"],
+    ["star",560,80,15,"#ffe9a8"], ["star",680,170,12,"#ffffff"], ["cloud",420,120,52,"#8d7bb8"],
+    ["house",470,560,105,"#8a5a3b",{roof:"#5b3a24",win:"#ffd166"}],
+    ["pine",120,585,95,"#1f5c46"], ["pine",235,610,72,"#26755a"], ["pine",760,600,88,"#1f5c46"],
+    ["pine",880,625,66,"#26755a"], ["snowman",660,615,62,"#e63946"],
+    ["lamp",330,600,50,"#ffe066"], ["cat",565,600,36,"#22222e"], ["bird",205,215,20,"#141c33"],
+  ],
+  diffs:[
+    {i:1,kind:"hide",x:140,y:90,r:52,label:"a star went out"},
+    {i:5,kind:"color",val:"#c9a8e8",x:420,y:115,r:76,label:"the cloud turned lilac"},
+    {i:6,kind:"opts",val:{roof:"#5b3a24",win:"#9ad1ff"},x:470,y:480,r:82,label:"cabin windows turned blue"},
+    {i:11,kind:"color",val:"#2a9d8f",x:660,y:540,r:70,label:"the snowman's scarf changed colour"},
+    {add:["pumpkin",150,650,40,"#ff8c42"],x:150,y:625,r:62,label:"a pumpkin appeared"},
+    {i:13,kind:"move",val:[610,600],x:588,y:575,r:64,label:"the cat moved"},
+  ]},
+{ name:"Market Morning", sub:"Scene 3 · balloons over the stalls",
+  sky:["#7ec8e3","#fdf0d5"], far:"city", farCol:"#a8c3d9", ground:"#e8c98f", groundY:540,
+  els:[
+    ["sun",880,105,52,"#ffd166"], ["cloud",180,100,54,"#ffffff"], ["cloud",560,80,44,"#ffffff"],
+    ["building",120,545,86,"#d9a05b",{seed:1}], ["building",880,545,80,"#c98bb0",{seed:2}],
+    ["house",330,560,72,"#f7e8c9",{roof:"#e63946"}], ["house",545,565,66,"#f2ddba",{roof:"#2a9d8f"}],
+    ["house",725,560,60,"#f7e8c9",{roof:"#f4a261"}],
+    ["balloon",255,300,58,"#ef476f",{stripe:"rgba(255,255,255,.6)"}],
+    ["balloon",640,255,50,"#2a9d8f",{stripe:"rgba(255,255,255,.6)"}],
+    ["bird",450,165,22,"#33506e"], ["flower",170,640,34,"#ef476f"], ["flower",455,655,30,"#f4a261"],
+    ["flower",815,645,32,"#9b5de5"], ["cat",610,640,38,"#8a5a33"], ["lamp",60,620,48,"#ffe066"],
+  ],
+  diffs:[
+    {i:2,kind:"hide",x:560,y:80,r:66,label:"a cloud drifted away"},
+    {i:5,kind:"opts",val:{roof:"#4361ee"},x:330,y:470,r:78,label:"a stall roof turned blue"},
+    {i:8,kind:"color",val:"#ffd166",x:255,y:260,r:74,label:"a balloon changed colour"},
+    {add:["bird",760,180,24,"#33506e"],x:760,y:180,r:56,label:"an extra bird arrived"},
+    {i:12,kind:"color",val:"#ef476f",x:455,y:625,r:56,label:"a flower changed colour"},
+    {i:14,kind:"scale",val:1.45,x:610,y:615,r:66,label:"the cat grew"},
+  ]},
+{ name:"Desert Caravan", sub:"Scene 4 · noon over the dunes",
+  sky:["#f2a65a","#fde8c9"], far:"dunes", farCol:"#e0a458", ground:"#eec27f", groundY:480,
+  els:[
+    ["sun",500,130,72,"#ffdf6b"], ["cloud",170,110,46,"#fff3dd"], ["cloud",830,95,40,"#fff3dd"],
+    ["bird",320,180,22,"#7a4a21"], ["bird",665,205,18,"#7a4a21"],
+    ["tent",300,585,95,"#c96f4a"], ["tent",690,600,78,"#a85751"],
+    ["cactus",120,610,80,"#2e8b57"], ["cactus",880,620,66,"#359e63"], ["cactus",520,640,52,"#2e8b57"],
+    ["pumpkin",430,650,36,"#e07a2f"], ["flower",600,665,26,"#ef476f"], ["cat",770,655,34,"#5b4636"],
+    ["star",95,230,16,"#fff3dd"],
+  ],
+  diffs:[
+    {i:0,kind:"scale",val:1.3,x:500,y:130,r:92,label:"the sun swelled"},
+    {i:4,kind:"hide",x:665,y:205,r:52,label:"a bird vanished"},
+    {i:5,kind:"color",val:"#2a9d8f",x:300,y:530,r:84,label:"a tent changed colour"},
+    {i:7,kind:"color",val:"#7fb069",x:120,y:545,r:74,label:"a cactus went pale"},
+    {add:["balloon",800,300,46,"#9b5de5",{stripe:"rgba(255,255,255,.6)"}],x:800,y:268,r:70,label:"a balloon appeared"},
+    {i:10,kind:"hide",x:430,y:632,r:58,label:"the pumpkin vanished"},
+  ]},
+{ name:"Autumn Park", sub:"Scene 5 · leaves, a kite, one cat",
+  sky:["#f7c873","#fdeeda"], far:"hills", farCol:"#d99a5b", ground:"#b7a04a", groundY:520,
+  els:[
+    ["sun",120,115,50,"#ffd166"], ["cloud",480,95,50,"#fff6e8"], ["cloud",820,130,42,"#fff6e8"],
+    ["tree",185,575,105,"#e07a2f"], ["tree",815,585,98,"#c7512f"], ["tree",520,560,74,"#e8a13c"],
+    ["kite",660,215,52,"#ef476f"], ["bird",330,190,20,"#6e4a2f"],
+    ["fence",350,625,62,"#8a6a45"], ["fence",700,635,58,"#8a6a45"],
+    ["lamp",90,625,52,"#ffe066"], ["lamp",925,625,52,"#ffe066"],
+    ["cat",465,645,40,"#3a3a4a"], ["mushroom",610,660,40,"#c0392b"],
+    ["flower",255,665,28,"#ef476f"], ["butterfly",760,420,30,"#9b5de5"],
+  ],
+  diffs:[
+    {i:3,kind:"color",val:"#7fb069",x:185,y:445,r:88,label:"a tree turned green"},
+    {i:6,kind:"color",val:"#4361ee",x:660,y:200,r:72,label:"the kite changed colour"},
+    {i:9,kind:"hide",x:700,y:600,r:76,label:"a fence vanished"},
+    {i:11,kind:"color",val:"#9ad1ff",x:925,y:530,r:62,label:"a lamp turned blue"},
+    {add:["pumpkin",560,660,42,"#ff8c42"],x:560,y:638,r:62,label:"a pumpkin appeared"},
+    {i:15,kind:"move",val:[700,360],x:730,y:390,r:62,label:"the butterfly moved"},
+  ]},
+{ name:"Snow Village", sub:"Scene 6 · every window lit",
+  sky:["#27335e","#8fa8d8"], far:"mountain", farCol:"#54679c", ground:"#eef3fb", groundY:510,
+  els:[
+    ["moon",130,115,50,"#f7ead1"], ["star",350,85,15,"#ffe9a8"], ["star",610,130,13,"#ffffff"],
+    ["star",845,80,16,"#ffe9a8"], ["cloud",500,110,48,"#aebfe0"],
+    ["house",215,575,82,"#e8dcc8",{roof:"#7a3b2e",win:"#ffd166"}],
+    ["house",500,585,92,"#dcc7a8",{roof:"#4a5a8c",win:"#ffd166"}],
+    ["house",790,575,78,"#e8dcc8",{roof:"#2e6e5c",win:"#ffd166"}],
+    ["pine",95,620,78,"#1f5c46"], ["pine",655,625,70,"#26755a"], ["pine",925,620,82,"#1f5c46"],
+    ["snowman",370,645,58,"#4361ee"], ["lamp",610,640,48,"#ffe066"], ["cat",865,655,34,"#22222e"],
+  ],
+  diffs:[
+    {i:0,kind:"color",val:"#ffd166",x:130,y:115,r:70,label:"the moon turned gold"},
+    {i:3,kind:"hide",x:845,y:80,r:52,label:"a star went out"},
+    {i:6,kind:"opts",val:{roof:"#c0392b",win:"#ffd166"},x:500,y:470,r:86,label:"a roof changed colour"},
+    {i:9,kind:"scale",val:1.4,x:655,y:540,r:80,label:"a pine grew"},
+    {add:["bird",720,205,22,"#141c33"],x:720,y:205,r:56,label:"a night bird appeared"},
+    {i:11,kind:"color",val:"#ef476f",x:370,y:575,r:68,label:"the snowman's scarf changed"},
+  ]},
+{ name:"Coral Reef", sub:"Scene 7 · quiet under the waves",
+  sky:["#0b3d66","#2a9d8f"], far:"sea", farCol:"#14608c", ground:"#e8d8a8", groundY:600,
+  els:[
+    ["boat",500,120,70,"#8a5a3b",{sail:"#ffffff",sail2:"#ffd166"}],
+    ["wave",180,150,40,"#bfe6f5"], ["wave",810,140,40,"#bfe6f5"],
+    ["fish",220,330,62,"#ff8c42"], ["fish",480,430,52,"#ffd166"], ["fish",740,320,58,"#ef476f"],
+    ["fish",610,520,44,"#9b5de5"], ["fish",330,545,40,"#6ee7c8"],
+    ["mushroom",140,645,58,"#ef476f"], ["mushroom",865,650,64,"#f4a261"],
+    ["pine",300,655,62,"#1f8a70"], ["pine",700,660,56,"#27a37e"],
+    ["star",560,250,22,"#ffe066"], ["star",120,470,18,"#ffe9a8"], ["cat",500,655,0,"#000"],
+  ],
+  diffs:[
+    {i:0,kind:"opts",val:{sail:"#ef476f",sail2:"#ffd166"},x:540,y:60,r:74,label:"the sail turned pink"},
+    {i:3,kind:"color",val:"#4361ee",x:220,y:330,r:74,label:"a fish changed colour"},
+    {i:5,kind:"hide",x:740,y:320,r:70,label:"a fish swam away"},
+    {i:8,kind:"color",val:"#9b5de5",x:140,y:600,r:72,label:"coral changed colour"},
+    {add:["fish",855,470,48,"#ffd166"],x:855,y:470,r:68,label:"a new fish arrived"},
+    {i:12,kind:"scale",val:1.6,x:560,y:250,r:60,label:"the starfish grew"},
+  ]},
+{ name:"Balloon Festival", sub:"Scene 8 · up, up, and spot it",
+  sky:["#8ecae6","#fef3d8"], far:"hills", farCol:"#8fbf7f", ground:"#7fb069", groundY:545,
+  els:[
+    ["sun",90,100,48,"#ffd166"], ["cloud",350,90,50,"#ffffff"], ["cloud",760,80,44,"#ffffff"],
+    ["balloon",220,320,78,"#ef476f",{stripe:"rgba(255,255,255,.6)"}],
+    ["balloon",500,240,66,"#4361ee",{stripe:"rgba(255,255,255,.6)"}],
+    ["balloon",770,330,84,"#f4a261",{stripe:"rgba(255,255,255,.6)"}],
+    ["balloon",640,470,52,"#2a9d8f",{stripe:"rgba(255,255,255,.6)"}],
+    ["balloon",370,480,46,"#9b5de5",{stripe:"rgba(255,255,255,.6)"}],
+    ["house",140,610,56,"#f7e8c9",{roof:"#b5533c"}], ["house",875,615,52,"#f2ddba",{roof:"#4a5a8c"}],
+    ["tree",520,625,66,"#3e7d44"], ["bird",610,140,20,"#33506e"], ["bird",180,180,17,"#33506e"],
+    ["flower",300,665,28,"#ef476f"], ["flower",720,665,28,"#ffd166"],
+  ],
+  diffs:[
+    {i:3,kind:"color",val:"#ffd166",x:220,y:265,r:86,label:"a balloon changed colour"},
+    {i:4,kind:"move",val:[560,240],x:530,y:195,r:78,label:"a balloon drifted"},
+    {i:6,kind:"hide",x:640,y:435,r:72,label:"a balloon vanished"},
+    {i:11,kind:"hide",x:610,y:140,r:52,label:"a bird vanished"},
+    {add:["kite",120,330,44,"#ef476f"],x:120,y:315,r:64,label:"a kite appeared"},
+    {i:13,kind:"color",val:"#9b5de5",x:300,y:640,r:56,label:"a flower changed colour"},
+  ]},
+{ name:"Night Train", sub:"Scene 9 · the 9:40 to nowhere",
+  sky:["#141b3d","#4a4a8c"], far:"mountain", farCol:"#2c3560", ground:"#232a47", groundY:520,
+  els:[
+    ["moon",855,110,52,"#f7ead1"], ["star",150,90,15,"#ffe9a8"], ["star",380,140,12,"#ffffff"],
+    ["star",600,80,14,"#ffe9a8"], ["cloud",480,105,46,"#5a5f96"],
+    ["pine",95,585,84,"#14402f"], ["pine",905,590,80,"#14402f"], ["pine",205,610,60,"#1a5240"],
+    ["traincar",330,600,92,"#4361ee",{}], ["traincar",640,600,92,"#c0392b",{}],
+    ["traincar",905,600,0,"#000",{}],
+    ["lamp",520,640,48,"#ffe066"], ["cat",140,655,34,"#0e0e18"], ["bird",700,190,20,"#0e1430"],
+  ],
+  diffs:[
+    {i:1,kind:"hide",x:150,y:90,r:52,label:"a star went out"},
+    {i:4,kind:"color",val:"#9b8fd0",x:480,y:100,r:70,label:"the cloud turned violet"},
+    {i:8,kind:"color",val:"#2a9d8f",x:330,y:530,r:96,label:"a carriage changed colour"},
+    {add:["star",740,300,20,"#ffe066"],x:740,y:300,r:56,label:"a star appeared"},
+    {i:11,kind:"color",val:"#9ad1ff",x:520,y:555,r:62,label:"the lamp turned blue"},
+    {i:12,kind:"color",val:"#e8e3d8",x:140,y:632,r:58,label:"the cat turned white"},
+  ]},
+{ name:"Farm Day", sub:"Scene 10 · barn, windmill, breakfast",
+  sky:["#87ceeb","#fdf6d8"], far:"hills", farCol:"#9cc184", ground:"#8fbf6a", groundY:530,
+  els:[
+    ["sun",865,105,54,"#ffd166"], ["cloud",220,100,52,"#ffffff"], ["cloud",560,85,44,"#ffffff"],
+    ["house",300,585,100,"#c0392b",{roof:"#7a2a20",win:"#ffffff"}],
+    ["windmill",720,600,95,"#f4a261"],
+    ["tree",105,600,82,"#3e7d44"], ["fence",480,640,60,"#a87c50"], ["fence",855,645,56,"#a87c50"],
+    ["flower",180,670,28,"#ef476f"], ["flower",590,675,26,"#ffd166"], ["flower",665,665,24,"#9b5de5"],
+    ["bird",430,175,20,"#33506e"], ["cat",395,655,36,"#e07a2f"], ["pumpkin",540,665,38,"#ff8c42"],
+  ],
+  diffs:[
+    {i:1,kind:"hide",x:220,y:100,r:70,label:"a cloud vanished"},
+    {i:3,kind:"color",val:"#4361ee",x:300,y:500,r:96,label:"the barn turned blue"},
+    {i:4,kind:"color",val:"#ef476f",x:720,y:420,r:84,label:"windmill sails changed colour"},
+    {i:6,kind:"hide",x:480,y:612,r:76,label:"a fence vanished"},
+    {add:["butterfly",620,330,30,"#ef476f"],x:620,y:330,r:58,label:"a butterfly arrived"},
+    {i:13,kind:"scale",val:1.5,x:540,y:640,r:64,label:"the pumpkin grew"},
+  ]},
+{ name:"Rainy City", sub:"Scene 11 · puddles and umbrellas",
+  sky:["#5a6b8c","#a8b8cc"], far:"city", farCol:"#7d90ad", ground:"#5d6b80", groundY:560,
+  els:[
+    ["cloud",200,105,62,"#46536e"], ["cloud",560,85,56,"#3d4a63"], ["cloud",855,115,50,"#46536e"],
+    ["building",140,575,92,"#8c9bb5",{seed:0}], ["building",420,575,100,"#a3b1c6",{seed:1}],
+    ["building",700,575,88,"#93a5bd",{seed:2}], ["building",915,575,74,"#aebbd2",{seed:3}],
+    ["lamp",285,640,52,"#ffe066"], ["lamp",575,640,52,"#ffe066"], ["lamp",810,640,52,"#ffe066"],
+    ["umbrella",360,620,62,"#ef476f"], ["umbrella",665,625,56,"#ffd166"],
+    ["cat",505,665,34,"#22222e"], ["bird",745,215,20,"#2c3850"],
+  ],
+  diffs:[
+    {i:0,kind:"color",val:"#8fa3c4",x:200,y:100,r:84,label:"a cloud went pale"},
+    {i:4,kind:"color",val:"#d9a05b",x:420,y:420,r:96,label:"a building changed colour"},
+    {i:8,kind:"hide",x:575,y:550,r:66,label:"a lamp vanished"},
+    {i:10,kind:"color",val:"#2a9d8f",x:360,y:565,r:78,label:"an umbrella changed colour"},
+    {add:["star",95,240,18,"#ffe066"],x:95,y:240,r:54,label:"a star peeked out"},
+    {i:12,kind:"move",val:[560,665],x:532,y:642,r:62,label:"the cat moved"},
+  ]},
+{ name:"Garden Party", sub:"Scene 12 · the final bouquet",
+  sky:["#aee3f5","#fff7dd"], far:"hills", farCol:"#a5cc8f", ground:"#86c06c", groundY:535,
+  els:[
+    ["sun",500,105,56,"#ffd166"], ["cloud",165,95,48,"#ffffff"], ["cloud",840,90,44,"#ffffff"],
+    ["tree",130,590,95,"#3e7d44"], ["tree",875,595,88,"#4c8a4f"],
+    ["tent",500,605,92,"#f7e8c9"],
+    ["balloon",300,320,52,"#ef476f",{stripe:"rgba(255,255,255,.6)"}],
+    ["balloon",705,310,52,"#4361ee",{stripe:"rgba(255,255,255,.6)"}],
+    ["flower",215,665,32,"#ef476f"], ["flower",360,680,28,"#ffd166"], ["flower",640,680,28,"#9b5de5"],
+    ["flower",790,665,32,"#f4a261"], ["butterfly",420,420,30,"#f4a261"], ["butterfly",600,400,26,"#9b5de5"],
+    ["cat",500,675,36,"#8a5a33"], ["fence",500,655,0,"#000"],
+  ],
+  diffs:[
+    {i:0,kind:"color",val:"#ff8c42",x:500,y:105,r:78,label:"the sun turned orange"},
+    {i:5,kind:"color",val:"#ef476f",x:500,y:540,r:92,label:"the tent turned pink"},
+    {i:6,kind:"hide",x:300,y:285,r:74,label:"a balloon vanished"},
+    {i:9,kind:"color",val:"#ef476f",x:360,y:655,r:56,label:"a flower changed colour"},
+    {add:["kite",845,300,44,"#ffd166"],x:845,y:285,r:64,label:"a kite appeared"},
+    {i:13,kind:"move",val:[545,360],x:572,y:380,r:60,label:"a butterfly moved"},
+  ]},
+];
+
+/* ============ rendering ============ */
+function backdrop(c, sc){
+  const g = c.createLinearGradient(0,0,0,700);
+  g.addColorStop(0, sc.sky[0]); g.addColorStop(1, sc.sky[1]);
+  c.fillStyle = g; c.fillRect(0,0,1000,700);
+  if (sc.far === "mountain"){
+    PAINT.mountain(c,180,sc.groundY+30,240,sc.farCol);
+    PAINT.mountain(c,540,sc.groundY+40,300,sc.farCol);
+    PAINT.mountain(c,880,sc.groundY+30,220,sc.farCol);
+  } else if (sc.far === "hills" || sc.far === "dunes"){
+    c.fillStyle = sc.farCol;
+    c.beginPath(); c.moveTo(0,sc.groundY+10);
+    c.quadraticCurveTo(220,sc.groundY-150,470,sc.groundY-30);
+    c.quadraticCurveTo(720,sc.groundY-170,1000,sc.groundY-40);
+    c.lineTo(1000,700); c.lineTo(0,700); c.closePath(); c.fill();
+  } else if (sc.far === "city"){
+    c.fillStyle = sc.farCol;
+    [[0,300,120],[130,240,90],[235,330,110],[360,260,80],[455,320,120],
+     [590,250,95],[700,335,105],[820,270,85],[915,320,85]].forEach(b=>{
+      c.fillRect(b[0], sc.groundY-b[1]+60, b[2], b[1]);
+    });
+  } else if (sc.far === "sea"){
+    c.fillStyle = sc.farCol; c.fillRect(0,150,1000,sc.groundY-150);
+    c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = 4;
+    for (let i=0;i<7;i++){ c.beginPath();
+      c.moveTo(40+i*140, 210+((i*53)%260)); c.lineTo(110+i*140, 210+((i*53)%260)); c.stroke(); }
+  }
+  c.fillStyle = sc.ground; c.fillRect(0, sc.groundY, 1000, 700-sc.groundY);
+  c.fillStyle = "rgba(255,255,255,.14)"; c.fillRect(0, sc.groundY, 1000, 6);
+  /* deterministic ground texture */
+  let seed = sc.name.length * 977 + 13;
+  const rnd = () => { seed = (seed*1103515245 + 12345) % 2147483648; return seed/2147483648; };
+  c.fillStyle = "rgba(0,0,0,.10)";
+  for (let i=0;i<46;i++){ const x=rnd()*1000, y=sc.groundY+14+rnd()*(680-sc.groundY);
+    c.beginPath(); c.ellipse(x,y,10+rnd()*22,3.5,0,0,7); c.fill(); }
+  if (sc.name === "Rainy City"){
+    c.strokeStyle = "rgba(220,235,255,.55)"; c.lineWidth = 3; c.lineCap = "round";
+    let s2 = 4242; const r2 = () => { s2=(s2*1103515245+12345)%2147483648; return s2/2147483648; };
+    for (let i=0;i<90;i++){ const x=r2()*1000, y=r2()*560;
+      c.beginPath(); c.moveTo(x,y); c.lineTo(x-9,y+30); c.stroke(); }
+    ell(c,300,672,90,11,"rgba(190,220,250,.5)"); ell(c,720,680,110,12,"rgba(190,220,250,.45)");
+  }
+}
+function effectiveEls(sc, side){
+  const els = sc.els.map(e => e.slice());
+  if (side === "R"){
+    for (const d of sc.diffs){
+      if (d.add){ els.push(d.add.slice()); continue; }
+      const e = els[d.i]; if (!e) continue;
+      if (d.kind === "hide") e[3] = 0;
+      else if (d.kind === "color") e[4] = d.val;
+      else if (d.kind === "opts") e[5] = d.val;
+      else if (d.kind === "scale") e[3] = e[3]*d.val;
+      else if (d.kind === "move"){ e[1] = d.val[0]; e[2] = d.val[1]; }
+    }
+  }
+  return els;
+}
+function drawScene(cv, sc, side, found, hintIdx, hintT, mistakes){
+  const c = cv.getContext("2d");
+  c.clearRect(0,0,1000,700);
+  backdrop(c, sc);
+  for (const e of effectiveEls(sc, side)){
+    if (!e[3]) continue;
+    PAINT[e[0]](c, e[1], e[2], e[3], e[4], e[5]);
+  }
+  /* found markers on BOTH pictures */
+  sc.diffs.forEach((d,idx)=>{
+    if (!found.has(idx)) return;
+    c.strokeStyle = "#22c55e"; c.lineWidth = 7;
+    c.beginPath(); c.arc(d.x, d.y, d.r*.78, 0, 7); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 3;
+    c.beginPath(); c.arc(d.x, d.y, d.r*.78+6, 0, 7); c.stroke();
+    circ(c, d.x+d.r*.55, d.y-d.r*.55, 17, "#22c55e");
+    c.fillStyle = "#fff"; c.font = "900 22px Trebuchet MS"; c.textAlign = "center";
+    c.fillText("✓", d.x+d.r*.55, d.y-d.r*.55+8);
+  });
+  if (hintIdx >= 0){
+    const d = sc.diffs[hintIdx], p = .5+.5*Math.sin(hintT*10);
+    c.strokeStyle = "rgba(255,209,102,"+(0.45+0.55*p)+")"; c.lineWidth = 8;
+    c.setLineDash([16,12]); c.beginPath(); c.arc(d.x, d.y, d.r*(1.05+.18*p), 0, 7); c.stroke();
+    c.setLineDash([]);
+  }
+  for (const m of mistakes){
+    if (m.side !== side) continue;
+    const a = clamp(1-(performance.now()-m.t)/650, 0, 1);
+    c.strokeStyle = "rgba(239,71,111,"+a+")"; c.lineWidth = 9; c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(m.x-26,m.y-26); c.lineTo(m.x+26,m.y+26);
+    c.moveTo(m.x+26,m.y-26); c.lineTo(m.x-26,m.y+26); c.stroke();
+  }
+}
+
+/* ============ sound ============ */
+let AC = null, muted = false;
+function beep(freq, dur, type, vol, when){
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const t = AC.currentTime + (when||0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||.14, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur+.02);
+  } catch(e){}
+}
+const sfx = {
+  find(combo){ const b = 620 + combo*70; beep(b,.14,"sine",.16); beep(b*1.335,.18,"sine",.14,.07); beep(b*2,.22,"triangle",.1,.14); },
+  miss(){ beep(150,.22,"sawtooth",.09); beep(110,.26,"sawtooth",.07,.06); },
+  hint(){ beep(880,.12,"triangle",.12); beep(1174,.16,"triangle",.12,.1); },
+  win(){ [523,659,784,1046,1318].forEach((f,i)=>beep(f,.3,"triangle",.15,i*.11)); },
+  lose(){ [392,330,262,196].forEach((f,i)=>beep(f,.32,"sine",.13,i*.14)); },
+  click(){ beep(740,.06,"triangle",.07); },
+};
+
+/* ============ game state ============ */
+const DIFFS = { easy:{time:240,penalty:5,label:"Easy"}, normal:{time:180,penalty:8,label:"Normal"},
+                hard:{time:120,penalty:12,label:"Hard"} };
+let diffKey = "normal";
+let cur = 0, found = new Set(), score = 0, combo = 1, bestCombo = 1, mistakesN = 0, hintsN = 0;
+let timeLeft = 180, playing = false, lastTick = 0, hintIdx = -1, hintUntil = 0, mistakes = [];
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem("twinpeaks")||"{}"); } catch(e){ progress = {}; }
+const unlocked = () => Math.min(SCENES.length, 1 + Object.keys(progress).length);
+
+function fmt(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function render(){
+  const sc = SCENES[cur];
+  drawScene($("cvL"), sc, "L", found, hintIdx, performance.now()/1000, mistakes);
+  drawScene($("cvR"), sc, "R", found, hintIdx, performance.now()/1000, mistakes);
+  $("sceneName").textContent = sc.name;
+  $("sceneSub").textContent = "· " + sc.sub + " · " + DIFFS[diffKey].label;
+  const remain = sc.diffs.length - found.size;
+  $("remain").textContent = remain;
+  $("found").textContent = found.size + " / " + sc.diffs.length;
+  $("time").textContent = fmt(timeLeft);
+  $("timePill").classList.toggle("warn", playing && timeLeft <= 30);
+  $("score").textContent = score;
+  $("combo").textContent = "×" + combo;
+  $("dots").innerHTML = sc.diffs.map((d,i)=>
+    '<div class="dot'+(found.has(i)?" on":"")+'">✓</div>').join("");
+}
+function msg(t){ $("msg").textContent = t; }
+function floatTxt(x, y, text, col){
+  const d = document.createElement("div"); d.className = "floatTxt"; d.textContent = text;
+  d.style.left = x+"px"; d.style.top = y+"px"; d.style.color = col; d.style.fontSize = "24px";
+  document.body.appendChild(d); setTimeout(()=>d.remove(), 1050);
+}
+function startScene(idx){
+  cur = idx; found = new Set(); score = 0; combo = 1; bestCombo = 1;
+  mistakesN = 0; hintsN = 0; mistakes = []; hintIdx = -1;
+  timeLeft = DIFFS[diffKey].time; playing = true; lastTick = performance.now();
+  $("menuOv").classList.add("hidden"); $("endOv").classList.add("hidden");
+  msg("Six changes are hiding. Click one!");
+  render();
+}
+function endScene(won){
+  playing = false;
+  const sc = SCENES[cur];
+  if (won){
+    const timeBonus = Math.ceil(timeLeft)*5;
+    score += timeBonus;
+    const stars = mistakesN===0 && hintsN===0 ? 3 : (mistakesN+hintsN<=3 ? 2 : 1);
+    const prev = progress[cur];
+    if (!prev || score > prev.score) progress[cur] = { score, stars: Math.max(stars, prev?prev.stars:0) };
+    try { localStorage.setItem("twinpeaks", JSON.stringify(progress)); } catch(e){}
+    sfx.win();
+    $("endTitle").textContent = "🎉 Scene Clear!";
+    $("shareCard").innerHTML =
+      '<div style="letter-spacing:3px;font-weight:900;font-size:13px">TWIN PEAKS · SPOT THE DIFFERENCE</div>' +
+      '<div class="big">' + sc.name + '</div>' +
+      '<div style="font-size:26px;letter-spacing:6px">' + "★".repeat(stars) + "☆".repeat(3-stars) + '</div>' +
+      '<div class="row"><div><small>SCORE</small>' + score + '</div>' +
+      '<div><small>TIME LEFT</small>' + fmt(timeLeft) + '</div>' +
+      '<div><small>BEST COMBO</small>×' + bestCombo + '</div>' +
+      '<div><small>MISTAKES</small>' + mistakesN + '</div></div>';
+    $("endMsg").textContent = "All 6 differences found · time bonus +" + timeBonus +
+      (cur+1 < SCENES.length ? " · next scene unlocked!" : " · you finished every scene!");
+    $("nextBtn").style.display = cur+1 < SCENES.length ? "" : "none";
+  } else {
+    sfx.lose();
+    $("endTitle").textContent = "⏰ Time's Up";
+    $("shareCard").innerHTML =
+      '<div style="letter-spacing:3px;font-weight:900;font-size:13px">TWIN PEAKS · SPOT THE DIFFERENCE</div>' +
+      '<div class="big">' + sc.name + '</div>' +
+      '<div class="row"><div><small>FOUND</small>' + found.size + ' / 6</div>' +
+      '<div><small>SCORE</small>' + score + '</div>' +
+      '<div><small>STILL HIDING</small>' + (6-found.size) + '</div></div>';
+    $("endMsg").textContent = "Still hiding: " +
+      sc.diffs.filter((d,i)=>!found.has(i)).map(d=>d.label).join(" · ");
+    $("nextBtn").style.display = "none";
+  }
+  render();
+  $("endOv").classList.remove("hidden");
+}
+function onClick(side, ev){
+  if (!playing) return;
+  const cv = side === "L" ? $("cvL") : $("cvR"), r = cv.getBoundingClientRect();
+  const x = (ev.clientX-r.left)/r.width*1000, y = (ev.clientY-r.top)/r.height*700;
+  const sc = SCENES[cur], tol = diffKey==="easy" ? 1.25 : diffKey==="hard" ? .85 : 1;
+  let hit = -1, best = 1e9;
+  sc.diffs.forEach((d,i)=>{
+    if (found.has(i)) return;
+    const dist = Math.hypot(x-d.x, y-d.y);
+    if (dist < d.r*tol && dist < best){ best = dist; hit = i; }
+  });
+  if (hit >= 0){
+    found.add(hit);
+    const pts = 100*combo; score += pts;
+    floatTxt(ev.clientX-24, ev.clientY-34, "+"+pts, "#6ee7c8");
+    sfx.find(combo);
+    combo = Math.min(5, combo+1); bestCombo = Math.max(bestCombo, combo);
+    hintIdx = -1;
+    msg("Found: " + sc.diffs[hit].label + " — " + (sc.diffs.length-found.size) + " still hiding.");
+    render();
+    if (found.size === sc.diffs.length) setTimeout(()=>endScene(true), 450);
+  } else {
+    mistakesN++; combo = 1;
+    timeLeft = Math.max(0, timeLeft - DIFFS[diffKey].penalty);
+    mistakes.push({side, x, y, t: performance.now()});
+    floatTxt(ev.clientX-30, ev.clientY-34, "−"+DIFFS[diffKey].penalty+"s", "#ef476f");
+    sfx.miss(); msg("Nope — that detail is identical. −" + DIFFS[diffKey].penalty + "s");
+    render();
+    if (timeLeft <= 0) endScene(false);
+  }
+}
+$("cvL").addEventListener("click", e=>onClick("L", e));
+$("cvR").addEventListener("click", e=>onClick("R", e));
+
+function useHint(){
+  if (!playing) return;
+  const left = SCENES[cur].diffs.map((d,i)=>i).filter(i=>!found.has(i));
+  if (!left.length) return;
+  hintIdx = left[Math.floor(Math.random()*left.length)];
+  hintUntil = performance.now() + 1600; hintsN++;
+  score = Math.max(0, score-150); timeLeft = Math.max(0, timeLeft-10); combo = 1;
+  sfx.hint(); msg("Hint: watch the golden ring… (−150 pts, −10s)");
+  render();
+  if (timeLeft <= 0) endScene(false);
+}
+$("hintBtn").onclick = useHint;
+$("restartBtn").onclick = ()=>{ sfx.click(); startScene(cur); };
+$("againBtn").onclick = ()=>startScene(cur);
+$("nextBtn").onclick = ()=>startScene(Math.min(SCENES.length-1, cur+1));
+$("menuBtn").onclick = ()=>{ playing = false; buildMenu(); $("menuOv").classList.remove("hidden"); };
+$("endMenuBtn").onclick = ()=>{ $("endOv").classList.add("hidden"); buildMenu(); $("menuOv").classList.remove("hidden"); };
+$("copyBtn").onclick = ()=>{
+  const t = "🔍 Twin Peaks — " + SCENES[cur].name + ": " + found.size + "/6 found, score " +
+    score + ", best combo ×" + bestCombo + " (" + DIFFS[diffKey].label + ")";
+  if (navigator.clipboard) navigator.clipboard.writeText(t);
+  $("endMsg").textContent = "Result copied: " + t;
+};
+$("soundBtn").onclick = ()=>{
+  muted = !muted;
+  $("soundBtn").textContent = muted ? "🔇 Muted (M)" : "🔊 Sound (M)";
+  if (!muted) sfx.click();
+};
+document.querySelectorAll("#diffRow button[data-diff]").forEach(b=>{
+  b.onclick = ()=>{
+    diffKey = b.dataset.diff;
+    document.querySelectorAll("#diffRow button[data-diff]").forEach(x=>x.classList.toggle("on", x===b));
+    sfx.click(); render();
+  };
+});
+function buildMenu(){
+  const un = unlocked();
+  $("levels").innerHTML = SCENES.map((sc,i)=>{
+    const p = progress[i], locked = i >= un;
+    return '<button class="lvl'+(locked?" locked":"")+'" data-i="'+i+'">' +
+      "<b>" + (i+1) + ". " + sc.name + "</b><span>" + sc.sub.split("· ")[1] + "</span>" +
+      '<div class="stars">' + (p ? "★".repeat(p.stars)+"☆".repeat(3-p.stars)+" · "+p.score
+                                 : locked ? "🔒 clear the scene before" : "☆☆☆ · 6 differences") +
+      "</div></button>";
+  }).join("");
+  document.querySelectorAll(".lvl").forEach(b=>{
+    b.onclick = ()=>{ const i = +b.dataset.i; if (i < unlocked()){ sfx.click(); startScene(i); } };
+  });
+  const total = Object.values(progress).reduce((a,p)=>a+p.score,0);
+  $("menuFoot").textContent = Object.keys(progress).length + " / 12 scenes cleared · total best score " + total;
+}
+
+/* magnifier lens */
+let zoomOn = false;
+$("zoomBtn").onclick = ()=>{
+  zoomOn = !zoomOn;
+  $("zoomBtn").classList.toggle("on", zoomOn);
+  if (!zoomOn) $("lens").style.display = "none";
+  msg(zoomOn ? "Magnifier on — hover either picture." : "Magnifier off.");
+};
+document.addEventListener("mousemove", ev=>{
+  if (!zoomOn){ return; }
+  const lens = $("lens");
+  for (const cv of [$("cvL"), $("cvR")]){
+    const r = cv.getBoundingClientRect();
+    if (ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom){
+      const x = (ev.clientX-r.left)/r.width*1000, y = (ev.clientY-r.top)/r.height*700;
+      const c = lens.getContext("2d");
+      c.clearRect(0,0,380,380);
+      c.drawImage(cv, x-105, y-105, 210, 210, 0, 0, 380, 380);
+      lens.style.display = "block";
+      lens.style.left = (ev.clientX+24)+"px"; lens.style.top = (ev.clientY-95)+"px";
+      return;
+    }
+  }
+  lens.style.display = "none";
+});
+document.addEventListener("keydown", e=>{
+  const k = e.key.toLowerCase();
+  if (k === "h") useHint();
+  else if (k === "z") $("zoomBtn").click();
+  else if (k === "r" && playing) startScene(cur);
+  else if (k === "m") $("soundBtn").click();
+});
+
+/* main loop */
+function loop(now){
+  if (playing){
+    const dt = (now-lastTick)/1000; lastTick = now;
+    timeLeft -= dt;
+    if (hintIdx >= 0 && now > hintUntil) hintIdx = -1;
+    mistakes = mistakes.filter(m=>now-m.t < 700);
+    if (timeLeft <= 0){ timeLeft = 0; render(); endScene(false); }
+    else render();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* boot + screenshot staging (?shot=menu|play|win&scene=N&found=K) */
+buildMenu();
+const q = new URLSearchParams(location.search);
+if (q.get("shot") === "play" || q.get("shot") === "win"){
+  cur = clamp(parseInt(q.get("scene")||"0",10)||0, 0, SCENES.length-1);
+  startScene(cur);
+  const k = clamp(parseInt(q.get("found")||"3",10)||0, 0, 6);
+  for (let i=0;i<k;i++) found.add(i);
+  score = k*200; combo = Math.min(5, k+1); bestCombo = combo;
+  timeLeft = parseInt(q.get("time")||"142",10)||142;
+  playing = q.get("shot") === "play";
+  msg("Found one! " + (6-k) + " still hiding — keep looking.");
+  render();
+  if (q.get("shot") === "win"){ found = new Set([0,1,2,3,4,5]); endScene(true); }
+} else {
+  cur = 0; render();
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
